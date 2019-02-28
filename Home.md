@@ -60,23 +60,23 @@ Tag: nginx-0.20.0
 -------
 
 ### 테스터 도구
-  cat > pod-netTester.yaml <<EOF
-  apiVersion: v1 
-  kind: Pod 
-  metadata: 
-    name: net-tester-for-ingress 
-  spec: 
-    containers: 
-    - image: drlee001/net-tester 
-      imagePullPolicy: IfNotPresent 
-      name: net-tester-container 
-    restartPolicy: Never
-  EOF
-  
-  kubectl create -f pod-netTester.yaml   
-  
-  kubectl exec -it net-tester-for-ingress -- curl http:test1-tomcat-service
-  kubectl exec -it net-tester-for-ingress -- curl -H Host:test1.ddakker.com http://10.233.73.92/
+    cat > pod-netTester.yaml <<EOF
+    apiVersion: v1 
+    kind: Pod 
+    metadata: 
+      name: net-tester-for-ingress 
+    spec: 
+      containers: 
+      - image: drlee001/net-tester 
+        imagePullPolicy: IfNotPresent 
+        name: net-tester-container 
+      restartPolicy: Never
+    EOF
+
+    kubectl create -f pod-netTester.yaml   
+
+    kubectl exec -it net-tester-for-ingress -- curl http:test1-tomcat-service
+    kubectl exec -it net-tester-for-ingress -- curl -H Host:test1.ddakker.com http://10.233.73.92/
 
 ### App 배포
     cat > deployment-test1-tomcat.yaml <<EOF
@@ -154,181 +154,181 @@ http://test1.ddakker.com:30301/
 ### Private Docker Registry 설정
 모든 Node 에 /data/dockerReg 디스크 마운트
 
-  cat > pv-pvc-docker-registry.yaml <<EOF
-  kind: PersistentVolume
-  apiVersion: v1
-  metadata:
-    name: registry-pv
-  spec:
-    accessModes:
-      - ReadWriteOnce
-    capacity:
-      storage: 10Gi
-    hostPath:
-      path: /data/dockerReg
-  ---
-  kind: PersistentVolumeClaim
-  apiVersion: v1
-  metadata:
-    name: registry-pvc
-  spec:
-    accessModes:
-      - ReadWriteOnce
-    resources:
-      requests:
+    cat > pv-pvc-docker-registry.yaml <<EOF
+    kind: PersistentVolume
+    apiVersion: v1
+    metadata:
+      name: registry-pv
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      capacity:
         storage: 10Gi
-  EOF
-  
-  kubectl create -f pv-pvc-docker-registry.yaml
+      hostPath:
+        path: /data/dockerReg
+    ---
+    kind: PersistentVolumeClaim
+    apiVersion: v1
+    metadata:
+      name: registry-pvc
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 10Gi
+    EOF
+
+    kubectl create -f pv-pvc-docker-registry.yaml
 
 ### Docker Daemon 설정
 Master 및 모든 Node 에 동일하게
 
-  vi /etc/docker/daemon.json
-  {
-    "insecure-registries": ["registry.kube-system.svc.cluster.local:5000"]
-  }
-  systemctl restart docker
+    vi /etc/docker/daemon.json
+    {
+      "insecure-registries": ["registry.kube-system.svc.cluster.local:5000"]
+    }
+    systemctl restart docker
 
 ### Private Docker Registry 로 배포
-  cat > deployment-test-jbosseap71.yaml <<EOF
-  apiVersion: apps/v1
-  kind: Deployment
-  metadata:
-    name: test-jbosseap71-deployment
-  spec:
-    selector:
-      matchLabels:
-        app: test-jbosseap71-app
-    replicas: 1
-    template:
-      metadata:
-        labels:
+    cat > deployment-test-jbosseap71.yaml <<EOF
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: test-jbosseap71-deployment
+    spec:
+      selector:
+        matchLabels:
           app: test-jbosseap71-app
-      spec:
-        containers:
-        - name: jbosseap71-khanapm
-          image: registry.kube-system.svc.cluster.local:5000/openshift/jbosseap71-khanapm:5.1.0-4.2.test
-          imagePullPolicy: Always
-          env:
-            - name: KHAN_HOST
-              value: "192.168.23.230"
-          ports:
-          - containerPort: 8080
-  EOF
-  
-  kubectl create -f deployment-test-jbosseap71.yaml
+      replicas: 1
+      template:
+        metadata:
+          labels:
+            app: test-jbosseap71-app
+        spec:
+          containers:
+          - name: jbosseap71-khanapm
+            image: registry.kube-system.svc.cluster.local:5000/openshift/jbosseap71-khanapm:5.1.0-4.2.test
+            imagePullPolicy: Always
+            env:
+              - name: KHAN_HOST
+                value: "192.168.23.230"
+            ports:
+            - containerPort: 8080
+    EOF
+    
+    kubectl create -f deployment-test-jbosseap71.yaml
 
 ## 선택 사항  
 ### Nexus Docker Registry 설치
 모든 Node 에 /data/nexusReg 디스크 마운트
 
-  cat > pv-pvc-nexus.yaml <<EOF
-  kind: PersistentVolume
-  apiVersion: v1
-  metadata:
-    name: nexus-pv
-  spec:
-    capacity:
-      storage: 30Gi
-    accessModes:
-      - ReadWriteOnce
-    hostPath:
-      path: /data/nexusReg
-      
-  ---
-      
-  kind: PersistentVolumeClaim
-  apiVersion: v1
-  metadata:
-    name: nexus-pvc
-  spec:
-    accessModes:
-      - ReadWriteOnce
-    resources:
-      requests:
+    cat > pv-pvc-nexus.yaml <<EOF
+    kind: PersistentVolume
+    apiVersion: v1
+    metadata:
+      name: nexus-pv
+    spec:
+      capacity:
         storage: 30Gi
-  EOF
-  
-  kubectl create -f pv-pvc-nexus.yaml
+      accessModes:
+        - ReadWriteOnce
+      hostPath:
+        path: /data/nexusReg
+        
+    ---
+        
+    kind: PersistentVolumeClaim
+    apiVersion: v1
+    metadata:
+      name: nexus-pvc
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 30Gi
+    EOF
     
-  cat > deployment-nexus.yaml <<EOF
-  apiVersion: extensions/v1beta1
-  kind: Deployment
-  metadata:
-    name: nexus
-  spec:
-    replicas: 1
-    template:
-      metadata:
-        labels:
-          app: nexus
-      spec:
-        containers:
-        - image: sonatype/nexus3
-          imagePullPolicy: Always
-          name: nexus
-          ports:
-          - containerPort: 8081
-          - containerPort: 5000
-          volumeMounts:
-            - mountPath: /nexus-data
-              name: nexus-data-volume
-        volumes:
-          - name: nexus-data-volume
-            persistentVolumeClaim:
-              claimName: nexus-pvc
-  EOF
-  
-  kubectl create -f deployment-nexus.yaml
+    kubectl create -f pv-pvc-nexus.yaml
+      
+    cat > deployment-nexus.yaml <<EOF
+    apiVersion: extensions/v1beta1
+    kind: Deployment
+    metadata:
+      name: nexus
+    spec:
+      replicas: 1
+      template:
+        metadata:
+          labels:
+            app: nexus
+        spec:
+          containers:
+          - image: sonatype/nexus3
+            imagePullPolicy: Always
+            name: nexus
+            ports:
+            - containerPort: 8081
+            - containerPort: 5000
+            volumeMounts:
+              - mountPath: /nexus-data
+                name: nexus-data-volume
+          volumes:
+            - name: nexus-data-volume
+              persistentVolumeClaim:
+                claimName: nexus-pvc
+    EOF
+    
+    kubectl create -f deployment-nexus.yaml
 
-  cat > service-nexus.yaml <<EOF
-  apiVersion: v1
-  kind: Service
-  metadata:
-    name: nexus-service
-  spec:
-    ports:
-    - port: 80
-      targetPort: 8081
-      protocol: TCP
-      name: http
-    - port: 5000
-      targetPort: 5000
-      protocol: TCP
-      name: docker 
-    selector:
-      app: nexus    
-  EOF
-  
-  kubectl create -f service-nexus.yaml
+    cat > service-nexus.yaml <<EOF
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: nexus-service
+    spec:
+      ports:
+      - port: 80
+        targetPort: 8081
+        protocol: TCP
+        name: http
+      - port: 5000
+        targetPort: 5000
+        protocol: TCP
+        name: docker 
+      selector:
+        app: nexus    
+    EOF
+    
+    kubectl create -f service-nexus.yaml
 
-  cat > ingress-nexus.yaml <<EOF
-  apiVersion: extensions/v1beta1
-  kind: Ingress
-  metadata:
-    annotations:
-      nginx.ingress.kubernetes.io/rewrite-target: /
-    name: nexus-ingress
-  spec:
-    rules:
-    - host: nexus.ddakker.com
-      http:
-        paths:
-        - backend:
-            serviceName: nexus-service
-            servicePort: 8081
-          path: /
-    - host: docker.ddakker.com
-      http:
-        paths:
-        - backend:
-            serviceName: nexus-service
-            servicePort: 5000
-          path: /
-  EOF
-  
-  kubectl create -f ingress-nexus.yaml
+    cat > ingress-nexus.yaml <<EOF
+    apiVersion: extensions/v1beta1
+    kind: Ingress
+    metadata:
+      annotations:
+        nginx.ingress.kubernetes.io/rewrite-target: /
+      name: nexus-ingress
+    spec:
+      rules:
+      - host: nexus.ddakker.com
+        http:
+          paths:
+          - backend:
+              serviceName: nexus-service
+              servicePort: 8081
+            path: /
+      - host: docker.ddakker.com
+        http:
+          paths:
+          - backend:
+              serviceName: nexus-service
+              servicePort: 5000
+            path: /
+    EOF
+    
+    kubectl create -f ingress-nexus.yaml
 
 ##### 참고
 > https://medium.com/google-cloud/kubernetes-nodeport-vs-loadbalancer-vs-ingress-when-should-i-use-what-922f010849e0
