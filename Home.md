@@ -221,101 +221,103 @@ Master 및 모든 Node 에 동일하게
 
 ### Jenkins 설치
 
-cat > pv-pvc-jenkins.yaml <<EOF
-kind: PersistentVolume
-apiVersion: v1
-metadata:
-  name: jenkins-pv
-spec:
-  capacity:
-    storage: 30Gi
-  accessModes:
-    - ReadWriteOnce
-  hostPath:
-    path: /data/jenkinsReg
-    
----
-    
-kind: PersistentVolumeClaim
-apiVersion: v1
-metadata:
-  name: jenkins-pvc
-spec:
-  accessModes:
-    - ReadWriteOnce
-  resources:
-    requests:
-      storage: 10Gi
-EOF
+    ### Jenkins 설치
 
-kubectl create -f pv-pvc-jenkins.yaml
-
-cat > deployment-jenkins.yaml <<EOF
-apiVersion: extensions/v1beta1 # for versions before 1.7.0 use apps/v1beta1
-kind: Deployment
-metadata:
-  name: jenkins-deployment
-spec:
-  replicas: 1
-  selector:
-    matchLabels:
-      app: jenkins
-  template:
+    cat > pv-pvc-jenkins.yaml <<EOF
+    kind: PersistentVolume
+    apiVersion: v1
     metadata:
-      labels:
-        app: jenkins
+      name: jenkins-pv
     spec:
-      containers:
-      - name: jenkins
-        image: jenkins:2.60.3
-        ports:
-        - containerPort: 8080
-        volumeMounts:
-          - mountPath: /var/jenkins_home
-            name: jenkins-data-volume
-      volumes:
-        - name: jenkins-data-volume
-          persistentVolumeClaim:
-            claimName: jenkins-pvc
-EOF
-		
-kubectl create -f deployment-jenkins.yaml
-
-cat > service-jenkins.yaml <<EOF
-apiVersion: v1
-kind: Service
-metadata:
-  name: jenkins
-spec:
-  ports:
-    - port: 8080
-      targetPort: 8080
-  selector:
-    app: jenkins
-EOF
-		
-kubectl create -f service-jenkins.yaml
-
-cat > ingress-jenkins.yaml <<EOF
-apiVersion: extensions/v1beta1
-kind: Ingress
-metadata:
-  annotations:
-    nginx.ingress.kubernetes.io/rewrite-target: /
-  name: jenkins-ingress
-spec:
-  rules:
-  - host: jenkins.ddakker.com
-    http:
-      paths:
-      - backend:
-          serviceName: jenkins
-          servicePort: 8080
-        path: /
+      capacity:
+        storage: 30Gi
+      accessModes:
+        - ReadWriteOnce
+      hostPath:
+        path: /data/jenkinsReg
         
-EOF
+    ---
+        
+    kind: PersistentVolumeClaim
+    apiVersion: v1
+    metadata:
+      name: jenkins-pvc
+    spec:
+      accessModes:
+        - ReadWriteOnce
+      resources:
+        requests:
+          storage: 10Gi
+    EOF
 
-kubectl create -f ingress-jenkins.yaml 
+    kubectl create -f pv-pvc-jenkins.yaml
+
+    cat > deployment-jenkins.yaml <<EOF
+    apiVersion: extensions/v1beta1 # for versions before 1.7.0 use apps/v1beta1
+    kind: Deployment
+    metadata:
+      name: jenkins-deployment
+    spec:
+      replicas: 1
+      selector:
+        matchLabels:
+          app: jenkins
+      template:
+        metadata:
+          labels:
+            app: jenkins
+        spec:
+          containers:
+          - name: jenkins
+            image: jenkins:2.60.3
+            ports:
+            - containerPort: 8080
+            volumeMounts:
+              - mountPath: /var/jenkins_home
+                name: jenkins-data-volume
+          volumes:
+            - name: jenkins-data-volume
+              persistentVolumeClaim:
+                claimName: jenkins-pvc
+    EOF
+        
+    kubectl create -f deployment-jenkins.yaml
+
+    cat > service-jenkins.yaml <<EOF
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: jenkins
+    spec:
+      ports:
+        - port: 8080
+          targetPort: 8080
+      selector:
+        app: jenkins
+    EOF
+        
+    kubectl create -f service-jenkins.yaml
+
+    cat > ingress-jenkins.yaml <<EOF
+    apiVersion: extensions/v1beta1
+    kind: Ingress
+    metadata:
+      annotations:
+        nginx.ingress.kubernetes.io/rewrite-target: /
+      name: jenkins-ingress
+    spec:
+      rules:
+      - host: jenkins.ddakker.com
+        http:
+          paths:
+          - backend:
+              serviceName: jenkins
+              servicePort: 8080
+            path: /
+            
+    EOF
+
+    kubectl create -f ingress-jenkins.yaml 
 
 ## 선택 사항  
 ### Nexus Docker Registry 설치
