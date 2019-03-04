@@ -323,6 +323,7 @@ Master 및 모든 Node 에 동일하게
 Jenkins + Gradle 을 활용하여 배포
 Jenkins > Gradle WAR Build > Gradle SSH Remote Docker Build -> Private Registry Push > Kube Deployment Image Change
 Docker Build 가 가능한 Master 서버에 Dockerfile, build script 를 보내서 실행
+
     http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy/browse
 
 ## 선택 사항  
