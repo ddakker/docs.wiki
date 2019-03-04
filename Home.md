@@ -319,6 +319,9 @@ Master 및 모든 Node 에 동일하게
 
     kubectl create -f ingress-jenkins.yaml 
 
+### GIT 소스 배포
+    http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy/browse
+
 ## 선택 사항  
 ### Nexus Docker Registry 설치
 모든 Node 에 /data/nexusReg 디스크 마운트
