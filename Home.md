@@ -324,8 +324,8 @@ Jenkins + Gradle 을 활용하여 배포
 Docker Build 가 가능한 Master 서버에 Dockerfile, build script 를 보내서 실행
 1. Jenkins : Project Build Now
 2. Gradle : WAR Clean Build
-3. Gradle : SSH Remote Docker Build
-4. Kube Master : Private Registry Push
+3. Gradle : Docker Build
+4. Gradle : Private Registry Push(docker gradle plugin)
 5. Kube Master : Kube Deployment Image Change
 
     http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy/browse
