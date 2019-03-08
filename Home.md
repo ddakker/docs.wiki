@@ -38,7 +38,19 @@ Tag: v2.8.3
     coredns is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/coredns:dns/proxy
     kubernetes-dashboard is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/https:kubernetes-dashboard:/proxy
     KubeRegistry is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/registry:registry/proxy
-    
+
+### CoreDNS 에 외부 DNS 정보를 추가
+CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록한다.(168.126.63.1, 8.8.8.8 등)
+    kubectl edit configmap coredns -n kube-system
+
+    data:
+    ..
+        }
+      upstreamNameservers: |
+        ["192.168.23.2"]
+    kind: ConfigMap
+    ..
+
 ### Private Docker Registry 설정
 Addon 으로 이미 설치되어 있다.
 모든 Node 에 /data/dockerReg 디스크 마운트
@@ -279,6 +291,10 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
     EOF
 
     kubectl create -f ingress-jbosseap71-test.yaml  
+
+#### JBoss EAP 7.1 접속 확인
+KHAN APM 에도 붙는지 확인한다.
+
 
 ### Jenkins 설치
 
