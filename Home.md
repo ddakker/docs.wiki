@@ -83,6 +83,7 @@ Tag: nginx-0.20.0
     kubectl get pods -n ingress-nginx
 
 정상적으로 Running 인지 확인
+
     NAME                                        READY   STATUS    RESTARTS   AGE
     default-http-backend-85b8b595f9-vqdcn       1/1     Running   0          48s
     nginx-ingress-controller-866568b999-qd7gg   1/1     Running   0          48s
