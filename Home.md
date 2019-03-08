@@ -3,17 +3,15 @@ https://github.com/kubernetes-sigs/kubespray
 Tag: v2.8.3
 
 #### UI 대시보드 사용을 위한 인증 정보 추가
-    cat > dashboard-adminuser.yaml <<EOF
+    cat > dashboard-admin-userAndRole.yaml <<EOF
     apiVersion: v1
     kind: ServiceAccount
     metadata:
       name: admin-user
       namespace: kube-system
-    EOF
-    
-    kubectl create -f dashboard-adminuser.yaml
---------------
-    cat > dashboard-adminuser-role.yaml <<EOF
+
+    ---
+
     apiVersion: rbac.authorization.k8s.io/v1
     kind: ClusterRoleBinding
     metadata:
@@ -28,7 +26,7 @@ Tag: v2.8.3
       namespace: kube-system
     EOF 
     
-    kubectl create -f dashboard-adminuser-role.yaml
+    kubectl create -f dashboard-admin-userAndRole.yaml
     
 #### 인증 Token 확인
     kubectl -n kube-system describe secret $(kubectl -n kube-system get secret | grep admin-user | awk '{print $1}')
@@ -159,6 +157,7 @@ http://test1.ddakker.com:30301/
     apiVersion: v1
     metadata:
       name: registry-pv
+      namespace: kube-system
     spec:
       accessModes:
         - ReadWriteOnce
@@ -171,6 +170,7 @@ http://test1.ddakker.com:30301/
     apiVersion: v1
     metadata:
       name: registry-pvc
+      namespace: kube-system
     spec:
       accessModes:
         - ReadWriteOnce
@@ -179,7 +179,7 @@ http://test1.ddakker.com:30301/
           storage: 10Gi
     EOF
 
-    kubectl create -f pv-pvc-docker-registry.yaml
+    kubectl create -f pv-pvc-docker-registry.yaml -n kube-system
 
 ### Docker Daemon 설정
 Master 및 모든 Node 에 동일하게
