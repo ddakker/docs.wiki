@@ -297,14 +297,12 @@ KHAN APM 에도 붙는지 확인한다.
 
 
 ### Jenkins 설치
-
-    ### Jenkins 설치
-
     cat > pv-pvc-jenkins.yaml <<EOF
     kind: PersistentVolume
     apiVersion: v1
     metadata:
       name: jenkins-pv
+      namespace: kube-public
     spec:
       capacity:
         storage: 30Gi
@@ -319,6 +317,7 @@ KHAN APM 에도 붙는지 확인한다.
     apiVersion: v1
     metadata:
       name: jenkins-pvc
+      namespace: kube-public
     spec:
       accessModes:
         - ReadWriteOnce
@@ -330,10 +329,11 @@ KHAN APM 에도 붙는지 확인한다.
     kubectl create -f pv-pvc-jenkins.yaml
 
     cat > deployment-jenkins.yaml <<EOF
-    apiVersion: extensions/v1beta1 # for versions before 1.7.0 use apps/v1beta1
+    apiVersion: extensions/v1beta1
     kind: Deployment
     metadata:
-      name: jenkins-deployment
+      name: jenkins
+      namespace: kube-public
     spec:
       replicas: 1
       selector:
@@ -346,7 +346,7 @@ KHAN APM 에도 붙는지 확인한다.
         spec:
           containers:
           - name: jenkins
-            image: jenkins:2.60.3
+            image: jenkins/jenkins:2.150.3
             ports:
             - containerPort: 8080
             volumeMounts:
@@ -365,6 +365,7 @@ KHAN APM 에도 붙는지 확인한다.
     kind: Service
     metadata:
       name: jenkins
+      namespace: kube-public
     spec:
       ports:
         - port: 8080
@@ -381,10 +382,11 @@ KHAN APM 에도 붙는지 확인한다.
     metadata:
       annotations:
         nginx.ingress.kubernetes.io/rewrite-target: /
-      name: jenkins-ingress
+      name: jenkins
+      namespace: kube-public
     spec:
       rules:
-      - host: jenkins.kube.jenkins.com
+      - host: jenkins.kube.opennaru.com
         http:
           paths:
           - backend:
@@ -395,6 +397,12 @@ KHAN APM 에도 붙는지 확인한다.
     EOF
 
     kubectl create -f ingress-jenkins.yaml 
+
+#### Pod 로그에 나오는 초기 비밀번호 확인
+파드(Pod) 메뉴 -> Pod -> 로그 클릭으로 확인
+    Jenkins initial setup is required. An admin user has been created and a password generated.
+    Please use the following password to proceed to installation:
+    93f3096f85f8423985d289824bfed2d0
 
 ### GIT 소스 배포
 Jenkins + Gradle 을 활용하여 배포
