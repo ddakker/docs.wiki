@@ -105,69 +105,68 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 -------
 
 ### App 배포
-
-  cat > deployment-tomcat-test.yaml <<EOF
-  apiVersion: apps/v1
-  kind: Deployment
-  metadata:
-    name: tomcat-test
-  spec:
-    selector:
-      matchLabels:
-        app: tomcat-test
-    replicas: 1
-    template:
-      metadata:
-        labels:
+    cat > deployment-tomcat-test.yaml <<EOF
+    apiVersion: apps/v1
+    kind: Deployment
+    metadata:
+      name: tomcat-test
+    spec:
+      selector:
+        matchLabels:
           app: tomcat-test
-      spec:
-        containers:
-        - name: tomcat
-          image: tomcat:latest
-          ports:
-          - containerPort: 8080
-  EOF
+      replicas: 1
+      template:
+        metadata:
+          labels:
+            app: tomcat-test
+        spec:
+          containers:
+          - name: tomcat
+            image: tomcat:latest
+            ports:
+            - containerPort: 8080
+    EOF
 
-  kubectl create -f deployment-tomcat-test.yaml
-
-
-  cat > service-tomcat-test.yaml <<EOF
-  apiVersion: v1
-  kind: Service
-  metadata:
-    name: tomcat-test
-  spec:
-    ports:
-      - name: "http"
-        port: 80
-        protocol: TCP
-        targetPort: 8080
-    selector:
-      app: tomcat-test
-  EOF
-
-  kubectl create -f service-tomcat-test.yaml
+    kubectl create -f deployment-tomcat-test.yaml
 
 
-  cat > ingress-tomcat-test.yaml <<EOF
-  apiVersion: extensions/v1beta1
-  kind: Ingress
-  metadata:
-    annotations:
-      nginx.ingress.kubernetes.io/rewrite-target: /
-    name: tomcat-test
-  spec:
-    rules:
-    - host: tomcat.kube.opennaru.com
-      http:
-        paths:
-        - backend:
-            serviceName: tomcat-test
-            servicePort: 8080
-          path: /
-  EOF
+    cat > service-tomcat-test.yaml <<EOF
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: tomcat-test
+    spec:
+      ports:
+        - name: "http"
+          port: 80
+          protocol: TCP
+          targetPort: 8080
+      selector:
+        app: tomcat-test
+    EOF
 
-  kubectl create -f ingress-tomcat-test.yaml  
+    kubectl create -f service-tomcat-test.yaml
+
+
+    cat > ingress-tomcat-test.yaml <<EOF
+    apiVersion: extensions/v1beta1
+    kind: Ingress
+    metadata:
+      annotations:
+        nginx.ingress.kubernetes.io/rewrite-target: /
+      name: tomcat-test
+    spec:
+      rules:
+      - host: tomcat.kube.opennaru.com
+        http:
+          paths:
+          - backend:
+              serviceName: tomcat-test
+              servicePort: 8080
+            path: /
+    EOF
+
+    kubectl create -f ingress-tomcat-test.yaml  
     
 #### Tomcat POD, Service, Ingress 확인
     kubectl get pod,svc,ing
