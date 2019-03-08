@@ -2,7 +2,23 @@
 https://github.com/kubernetes-sigs/kubespray
 Tag: v2.8.3
 
-#### UI 대시보드 사용을 위한 인증 정보 추가
+## 저장소 설정
+Node 가 2개 이상이라면 공유 저장소를 설치 한다.
+
+### NFS 구성
+관련 설치는 인터넷 참조
+1. Master1 서버에 NFS 서버를 설치
+2. Node1, Node2 에 아래와 같이 NFS 를 Mount 후 디렉토리 생성
+    
+    ## Master1
+    mkdir -p /NFS/data/jenkinsReg
+    mkdir -p /NFS/data/dockerReg
+
+    ## Node1, Node2
+    /NFS/data -> /data Mount
+
+## 인증
+### UI 대시보드 사용을 위한 인증 정보 추가
     cat > dashboard-admin-userAndRole.yaml <<EOF
     apiVersion: v1
     kind: ServiceAccount
@@ -28,10 +44,10 @@ Tag: v2.8.3
     
     kubectl create -f dashboard-admin-userAndRole.yaml
     
-#### 인증 Token 확인
+### 인증 Token 확인
     kubectl -n kube-system describe secret $(kubectl -n kube-system get secret | grep admin-user | awk '{print $1}')
 
-#### 대시보드 URL 확인
+### 대시보드 URL 확인
     kubecel cluster-info
     
     Kubernetes master is running at https://192.168.23.63:6443
@@ -39,6 +55,7 @@ Tag: v2.8.3
     kubernetes-dashboard is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/https:kubernetes-dashboard:/proxy
     KubeRegistry is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/registry:registry/proxy
 
+## DNS 설정
 ### CoreDNS 에 외부 DNS 정보를 추가
 CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록한다.(168.126.63.1, 8.8.8.8 등)
     kubectl edit configmap coredns -n kube-system
@@ -51,6 +68,7 @@ CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록
     kind: ConfigMap
     ..
 
+## Docker Registry
 ### Private Docker Registry 설정
 Addon 으로 이미 설치되어 있다.
 모든 Node 에 /data/dockerReg 디스크 마운트
@@ -84,9 +102,24 @@ Addon 으로 이미 설치되어 있다.
 
     kubectl create -f pv-pvc-docker-registry.yaml -n kube-system
 
-#### Ingress Nginx Controller 설정
-https://github.com/kubernetes/ingress
+## Ingress Nginx Controller 설치
+Ingress 를 활용하여 Apache Httpd VirtualHost 개념과 동일한 환경을 구성하기 위해 설치 한다.
+사용자가 애플리케이션까지 도달하기 위해서 아래와 같은 단계를 거친다.
+1. 사용자 Browser
+  * tomcat.kube.opennaru.com
+2. 외부의 DNS 를 통해 내부 VIP IP 획득
+3. 192.168.23.63(Kube master1 에 Harpxy VIP)
+4. Ingress Nginx Controller
+  * tomcat.kube.opennaru.com 에 맞는 Ingress 탐색
+5. Ingress (tomcat-test)
+  * Servie 와 맵핑
+  * VirtualHost 설정과 같이 host 에 도메인을 설정한다.
+6. Service
+  * Pod 목록을 가지고 있다.(CodeDNS 이용)
+7. Pod (Deploment)
 
+### Ingress Nginx Controller 설정
+https://github.com/kubernetes/ingress
 Tag: nginx-0.20.0
 
     wget https://raw.githubusercontent.com/kubernetes/ingress-nginx/nginx-0.20.0/deploy/mandatory.yaml
