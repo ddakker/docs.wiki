@@ -105,6 +105,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 -------
 
 ### App 배포
+
   cat > deployment-tomcat-test.yaml <<EOF
   apiVersion: apps/v1
   kind: Deployment
