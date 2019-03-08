@@ -17,7 +17,9 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
 #### Node1, Node2
     /NFS/data -> /data Mount
 
-## 인증
+## 인증 정보 추가
+UI 대시보드를 사용하기 위해서는 ```cluster-admin``` 이라는 Role을 할당해야 한다.
+
 ### UI 대시보드 사용을 위한 인증 정보 추가
     cat > dashboard-admin-userAndRole.yaml <<EOF
     apiVersion: v1
@@ -55,9 +57,15 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
     kubernetes-dashboard is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/https:kubernetes-dashboard:/proxy
     KubeRegistry is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/registry:registry/proxy
 
+#### 대시보드 접속
+위에서 확인한 Token 값으로 로그인 한다.
+
 ## DNS 설정
 ### CoreDNS 에 외부 DNS 정보를 추가
 CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록한다.(168.126.63.1, 8.8.8.8 등)
+
+192.168.23.2(회사 DNS)
+
     kubectl edit configmap coredns -n kube-system
 
     data:
@@ -71,6 +79,7 @@ CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록
 ## Docker Registry
 ### Private Docker Registry 설정
 Addon 으로 이미 설치되어 있다.
+
 모든 Node 에 /data/dockerReg 디스크 마운트
 
     cat > pv-pvc-docker-registry.yaml <<EOF
@@ -103,19 +112,20 @@ Addon 으로 이미 설치되어 있다.
     kubectl create -f pv-pvc-docker-registry.yaml -n kube-system
 
 ## Ingress Nginx Controller 설치
-Ingress 를 활용하여 Apache Httpd VirtualHost 개념과 동일한 환경을 구성하기 위해 설치 한다.
+사용자의 모든 요청은 Ingress Ngin Controller 를 통해서 각 Ingress 를 찾는다.
+
 사용자가 애플리케이션까지 도달하기 위해서 아래와 같은 단계를 거친다.
 1. 사용자 Browser
-  * tomcat.kube.opennaru.com
+    * http://tomcat.kube.opennaru.com
 2. 외부의 DNS 를 통해 내부 VIP IP 획득
 3. 192.168.23.63(Kube master1 에 Harpxy VIP)
 4. Ingress Nginx Controller
-  * tomcat.kube.opennaru.com 에 맞는 Ingress 탐색
+    * tomcat.kube.opennaru.com 에 맞는 Ingress 탐색
 5. Ingress (tomcat-test)
-  * Servie 와 맵핑
-  * VirtualHost 설정과 같이 host 에 도메인을 설정한다.
+    * Servie 와 맵핑
+    * VirtualHost 설정과 같이 host 에 도메인을 설정한다.
 6. Service
-  * Pod 목록을 가지고 있다.(CodeDNS 이용)
+    * Pod 목록을 가지고 있다.(CodeDNS 이용)
 7. Pod (Deploment)
 
 ### Ingress Nginx Controller 설정
@@ -149,6 +159,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 
 -------
 
+## 애플리케이션 테스트
 ### 공개 Docker Registry 의 테스트 Tomcat 애플리케이션 배포
     cat > deployment-tomcat-test.yaml <<EOF
     apiVersion: apps/v1
@@ -220,6 +231,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 http://tomcat.kube.opennaru.com:30080/
 
 
+## Docker Registry 이용한 Docker 빌드 배포(사용자 Application 포함)
 ### Docker Daemon 설정
 #### Private Registry 정보 확인
     kubectl describe svc registry -n kube-system
@@ -243,6 +255,7 @@ http://tomcat.kube.opennaru.com:30080/
 
 #### Master 및 모든 Node 에 동일하게 설정
 내부 DNS 를 통한 서비스 접근 패턴은 아래와 같다.
+
 [service].[namespace].svc.cluster.local (cluster.local 은 설치시 지정한 이름이다)
 
     vi /etc/docker/daemon.json
@@ -253,6 +266,7 @@ http://tomcat.kube.opennaru.com:30080/
 
 ### Private Docker Registry 에 Push
 KHAN APM JBoss EAP 7.1 버전으로 테스트
+
 build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-system.svc.cluster.local:5000``` 로 변경
 
     cd /root/khan-ocp-images-5.1.0-4.1-20181218/jboss-eap71  
@@ -326,7 +340,9 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
     kubectl create -f ingress-jbosseap71-test.yaml  
 
 #### JBoss EAP 7.1 접속 확인
-KHAN APM 에도 붙는지 확인한다.
+http://jbosseap71.kube.opennaru.com:30080/
+
+인스턴스가 KHAN APM 에도 붙는지 확인한다.
 
 
 ### Jenkins 설치
@@ -433,20 +449,20 @@ KHAN APM 에도 붙는지 확인한다.
 
 #### Pod 로그에 나오는 초기 비밀번호 확인
 파드(Pod) 메뉴 -> Pod -> 로그 클릭으로 확인
+
     Jenkins initial setup is required. An admin user has been created and a password generated.
     Please use the following password to proceed to installation:
     93f3096f85f8423985d289824bfed2d0
 
 ### GIT 소스 배포
 Jenkins + Gradle 을 활용하여 배포
-Docker Build 가 가능한 Master 서버에 Dockerfile, build script 를 보내서 실행
 1. Jenkins : Project Build Now
 2. Gradle : WAR Clean Build
 3. Gradle : Docker Build
 4. Gradle : Private Registry Push(docker gradle plugin)
 5. Kube Master : Kube Deployment Image Change
 
-    http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy/browse
+    http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy
 
 ## 선택 사항
 ### 테스터 도구
