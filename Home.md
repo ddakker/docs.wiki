@@ -116,7 +116,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 
 -------
 
-### App 배포
+### 공개 Docker Registry 의 테스트 Tomcat 애플리케이션 배포
     cat > deployment-tomcat-test.yaml <<EOF
     apiVersion: apps/v1
     kind: Deployment
@@ -225,7 +225,7 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
     cd /root/khan-ocp-images-5.1.0-4.1-20181218/jboss-eap71  
      ./build.sh
 
-### Private Docker Registry 를 이용한 배포
+### Private Docker Registry 를 이용한 JBoss EAP 7.1 배포
     cat > deployment-test-jbosseap71.yaml <<EOF
     apiVersion: apps/v1
     kind: Deployment
@@ -384,7 +384,7 @@ KHAN APM 에도 붙는지 확인한다.
       name: jenkins-ingress
     spec:
       rules:
-      - host: jenkins.ddakker.com
+      - host: jenkins.kube.jenkins.com
         http:
           paths:
           - backend:
