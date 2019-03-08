@@ -10,11 +10,11 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
 1. Master1 서버에 NFS 서버를 설치
 2. Node1, Node2 에 아래와 같이 NFS 를 Mount 후 디렉토리 생성
     
-    ## Master1
+#### Master1
     mkdir -p /NFS/data/jenkinsReg
     mkdir -p /NFS/data/dockerReg
 
-    ## Node1, Node2
+#### Node1, Node2
     /NFS/data -> /data Mount
 
 ## 인증
