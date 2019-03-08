@@ -242,6 +242,44 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
     
     kubectl create -f deployment-test-jbosseap71.yaml
 
+    cat > service-jbosseap71-test.yaml <<EOF
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: jbosseap71-test
+    spec:
+      ports:
+        - name: "http"
+          port: 80
+          protocol: TCP
+          targetPort: 8080
+      selector:
+        app: jbosseap71-test
+    EOF
+
+    kubectl create -f service-jbosseap71-test.yaml
+
+
+    cat > ingress-jbosseap71-test.yaml <<EOF
+    apiVersion: extensions/v1beta1
+    kind: Ingress
+    metadata:
+      annotations:
+        nginx.ingress.kubernetes.io/rewrite-target: /
+      name: jbosseap71-test
+    spec:
+      rules:
+      - host: jbosseap71.kube.opennaru.com
+        http:
+          paths:
+          - backend:
+              serviceName: jbosseap71-test
+              servicePort: 8080
+            path: /
+    EOF
+
+    kubectl create -f ingress-jbosseap71-test.yaml  
+
 ### Jenkins 설치
 
     ### Jenkins 설치
