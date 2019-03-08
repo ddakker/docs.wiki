@@ -39,117 +39,8 @@ Tag: v2.8.3
     kubernetes-dashboard is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/https:kubernetes-dashboard:/proxy
     KubeRegistry is running at https://192.168.23.63:6443/api/v1/namespaces/kube-system/services/registry:registry/proxy
     
-#### Ingress Nginx Controller 설정
-https://github.com/kubernetes/ingress
-
-Tag: nginx-0.20.0
-
-    kubectl create namespace ingress-nginx
-----
-    wget https://raw.githubusercontent.com/kubernetes/ingress-nginx/nginx-0.20.0/deploy/mandatory.yaml
-    kubectl create -f mandatory.yaml
-    
-    kubectl get pods -n ingress-nginx
-    
-    wget https://raw.githubusercontent.com/kubernetes/ingress-nginx/nginx-0.20.0/deploy/provider/baremetal/service-nodeport.yaml
-    kubectl create -f service-nodeport.yaml
-    
-    kubectl get svc -n ingress-nginx
--------
-
-### 테스터 도구
-    cat > pod-netTester.yaml <<EOF
-    apiVersion: v1 
-    kind: Pod 
-    metadata: 
-      name: net-tester-for-ingress 
-    spec: 
-      containers: 
-      - image: drlee001/net-tester 
-        imagePullPolicy: IfNotPresent 
-        name: net-tester-container 
-      restartPolicy: Never
-    EOF
-
-    kubectl create -f pod-netTester.yaml   
-
-    kubectl exec -it net-tester-for-ingress -- curl http:test1-tomcat-service
-    kubectl exec -it net-tester-for-ingress -- curl -H Host:test1.ddakker.com http://10.233.73.92/
-
-### App 배포
-    cat > deployment-test1-tomcat.yaml <<EOF
-    apiVersion: apps/v1
-    kind: Deployment
-    metadata:
-      name: test1-tomcat-deployment
-    spec:
-      selector:
-        matchLabels:
-          app: test1-tomcat-app
-      replicas: 1
-      template:
-        metadata:
-          labels:
-            app: test1-tomcat-app
-        spec:
-          containers:
-          - name: tomcat
-            image: tomcat:latest
-            ports:
-            - containerPort: 8080
-    EOF
-    
-    kubectl create -f deployment-test1-tomcat.yaml
-    
-    
-    cat > service-test1-tomcat.yaml <<EOF
-    apiVersion: v1
-    kind: Service
-    metadata:
-      name: test1-tomcat-service
-    spec:
-      ports:
-        - name: "http"
-          port: 80
-          protocol: TCP
-          targetPort: 8080
-      selector:
-        app: test1-tomcat-app
-    EOF
-    
-    kubectl create -f service-test1-tomcat.yaml
-    
-    
-    cat > ingress-test1-tomcat.yaml <<EOF
-    apiVersion: extensions/v1beta1
-    kind: Ingress
-    metadata:
-      annotations:
-        nginx.ingress.kubernetes.io/rewrite-target: /
-      name: test1-tomcat-ingress
-    spec:
-      rules:
-      - host: test1.ddakker.com
-        http:
-          paths:
-          - backend:
-              serviceName: test1-tomcat-service
-              servicePort: 8080
-            path: /
-            
-    EOF
-    
-    kubectl create -f ingress-test1-tomcat.yaml    
-    
-### 접속 NodePort 확인
-    kubectl get svc --all-namespaces
-> ingress-nginx   ingress-nginx          NodePort    10.233.37.119   <none>        80:30301/TCP,443:32637/TCP,18080:32000/TCP   15m
-
-### 접속
-http://test1.ddakker.com:30301/
-
-
 ### Private Docker Registry 설정
+Addon 으로 이미 설치되어 있다.
 모든 Node 에 /data/dockerReg 디스크 마운트
 
     cat > pv-pvc-docker-registry.yaml <<EOF
@@ -181,8 +72,130 @@ http://test1.ddakker.com:30301/
 
     kubectl create -f pv-pvc-docker-registry.yaml -n kube-system
 
+#### Ingress Nginx Controller 설정
+https://github.com/kubernetes/ingress
+
+Tag: nginx-0.20.0
+
+    wget https://raw.githubusercontent.com/kubernetes/ingress-nginx/nginx-0.20.0/deploy/mandatory.yaml
+    kubectl create -f mandatory.yaml
+
+    kubectl get pods -n ingress-nginx
+
+정상적으로 Running 인지 확인
+    NAME                                        READY   STATUS    RESTARTS   AGE
+    default-http-backend-85b8b595f9-vqdcn       1/1     Running   0          48s
+    nginx-ingress-controller-866568b999-qd7gg   1/1     Running   0          48s
+
+    
+    wget https://raw.githubusercontent.com/kubernetes/ingress-nginx/nginx-0.20.0/deploy/provider/baremetal/service-nodeport.yaml
+
+NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하게 설정)
+    kubectl create -f service-nodeport.yaml
+    
+    kubectl get svc -n ingress-nginx
+
+30080, 30443 NodePort 확인
+    NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
+    default-http-backend   ClusterIP   10.233.53.151   <none>        80/TCP                       6m31s
+    ingress-nginx          NodePort    10.233.13.64    <none>        80:30080/TCP,443:30443/TCP   38s
+-------
+
+### App 배포
+  cat > deployment-tomcat-test.yaml <<EOF
+  apiVersion: apps/v1
+  kind: Deployment
+  metadata:
+    name: tomcat-test
+  spec:
+    selector:
+      matchLabels:
+        app: tomcat-test
+    replicas: 1
+    template:
+      metadata:
+        labels:
+          app: tomcat-test
+      spec:
+        containers:
+        - name: tomcat
+          image: tomcat:latest
+          ports:
+          - containerPort: 8080
+  EOF
+
+  kubectl create -f deployment-tomcat-test.yaml
+
+
+  cat > service-tomcat-test.yaml <<EOF
+  apiVersion: v1
+  kind: Service
+  metadata:
+    name: tomcat-test
+  spec:
+    ports:
+      - name: "http"
+        port: 80
+        protocol: TCP
+        targetPort: 8080
+    selector:
+      app: tomcat-test
+  EOF
+
+  kubectl create -f service-tomcat-test.yaml
+
+
+  cat > ingress-tomcat-test.yaml <<EOF
+  apiVersion: extensions/v1beta1
+  kind: Ingress
+  metadata:
+    annotations:
+      nginx.ingress.kubernetes.io/rewrite-target: /
+    name: tomcat-test
+  spec:
+    rules:
+    - host: tomcat.kube.opennaru.com
+      http:
+        paths:
+        - backend:
+            serviceName: tomcat-test
+            servicePort: 8080
+          path: /
+  EOF
+
+  kubectl create -f ingress-tomcat-test.yaml  
+    
+#### Tomcat POD, Service, Ingress 확인
+    kubectl get pod,svc,ing
+
+#### Tomcat 접속
+http://tomcat.kube.opennaru.com:30080/
+
+
 ### Docker Daemon 설정
-Master 및 모든 Node 에 동일하게
+#### Private Registry 정보 확인
+    kubectl describe svc registry -n kube-system
+
+    Name:              registry
+    Namespace:         kube-system
+    Labels:            addonmanager.kubernetes.io/mode=Reconcile
+                       k8s-app=registry
+                       kubernetes.io/cluster-service=true
+                       kubernetes.io/name=KubeRegistry
+    Annotations:       kubectl.kubernetes.io/last-applied-configuration:
+                         {"apiVersion":"v1","kind":"Service","metadata":{"annotations":{},"labels":{"addonmanager.kubernetes.io/mode":"Reconcile","k8s-app":"regist...
+    Selector:          k8s-app=registry
+    Type:              ClusterIP
+    IP:                10.233.19.81
+    Port:              registry  5000/TCP
+    TargetPort:        5000/TCP
+    Endpoints:         10.233.74.6:5000
+    Session Affinity:  None
+    Events:            <none>
+
+#### Master 및 모든 Node 에 동일하게 설정
+내부 DNS 를 통한 서비스 접근 패턴은 아래와 같다.
+[service].[namespace].svc.cluster.local (cluster.local 은 설치시 지정한 이름이다)
 
     vi /etc/docker/daemon.json
     {
@@ -190,21 +203,28 @@ Master 및 모든 Node 에 동일하게
     }
     systemctl restart docker
 
-### Private Docker Registry 로 배포
+### Private Docker Registry 에 Push
+KHAN APM JBoss EAP 7.1 버전으로 테스트
+build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-system.svc.cluster.local:5000``` 로 변경
+
+    cd /root/khan-ocp-images-5.1.0-4.1-20181218/jboss-eap71  
+     ./build.sh
+
+### Private Docker Registry 를 이용한 배포
     cat > deployment-test-jbosseap71.yaml <<EOF
     apiVersion: apps/v1
     kind: Deployment
     metadata:
-      name: test-jbosseap71-deployment
+      name: jbosseap71-test
     spec:
       selector:
         matchLabels:
-          app: test-jbosseap71-app
+          app: jbosseap71-test
       replicas: 1
       template:
         metadata:
           labels:
-            app: test-jbosseap71-app
+            app: jbosseap71-test
         spec:
           containers:
           - name: jbosseap71-khanapm
@@ -330,7 +350,26 @@ Docker Build 가 가능한 Master 서버에 Dockerfile, build script 를 보내�
 
     http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy/browse
 
-## 선택 사항  
+## 선택 사항
+### 테스터 도구
+    cat > pod-netTester.yaml <<EOF
+    apiVersion: v1 
+    kind: Pod 
+    metadata: 
+      name: net-tester-for-ingress 
+    spec: 
+      containers: 
+      - image: drlee001/net-tester 
+        imagePullPolicy: IfNotPresent 
+        name: net-tester-container 
+      restartPolicy: Never
+    EOF
+
+    kubectl create -f pod-netTester.yaml   
+
+    kubectl exec -it net-tester-for-ingress -- curl http:test1-tomcat-service
+    kubectl exec -it net-tester-for-ingress -- curl -H Host:test1.ddakker.com http://10.233.73.92/
+
 ### Nexus Docker Registry 설치
 모든 Node 에 /data/nexusReg 디스크 마운트
 
