@@ -96,9 +96,11 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
     kubectl get svc -n ingress-nginx
 
 30080, 30443 NodePort 확인
+
     NAME                   TYPE        CLUSTER-IP      EXTERNAL-IP   PORT(S)                      AGE
     default-http-backend   ClusterIP   10.233.53.151   <none>        80/TCP                       6m31s
     ingress-nginx          NodePort    10.233.13.64    <none>        80:30080/TCP,443:30443/TCP   38s
+
 -------
 
 ### App 배포
