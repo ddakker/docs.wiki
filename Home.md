@@ -72,7 +72,7 @@ CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록
               fallthrough in-addr.arpa ip6.arpa
             }
             prometheus :9153
-            proxy . 192.168.23.2 8.8.8.8
+            proxy . 192.168.23.2
             cache 30
             loop
             reload
