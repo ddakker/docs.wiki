@@ -62,9 +62,8 @@ UI 대시보드를 사용하기 위해서는 ```cluster-admin``` 이라는 Role�
 
 ## DNS 설정
 ### CoreDNS 에 외부 DNS 정보를 추가
-CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록한다.(168.126.63.1, 8.8.8.8 등)
+CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록한다.(168.126.63.2, 8.8.8.8 등)
 
-192.168.23.2(회사 DNS)
 
     kubectl edit configmap coredns -n kube-system
 
