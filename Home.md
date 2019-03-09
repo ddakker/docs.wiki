@@ -483,6 +483,89 @@ Jenkins + Gradle 을 활용하여 배포
     * Tasks > "clean build docker remoteImageDeploy" 입력
     * 고급 > Project properties > "buildNumber=${BUILD_NUMBER}" 입력
 
+## 모니터링
+
+### prometheus
+#### 스토리지 설정
+
+    cat > pv-pvc-prometheus.yaml <<EOF
+    kind: PersistentVolume
+    apiVersion: v1
+    metadata:
+      name: prometheus-alertmanager-pv
+      namespace: kube-public
+    spec:
+      capacity:
+        storage: 20Gi
+      accessModes:
+        - ReadWriteOnce
+      nfs:
+        server: 192.168.23.63
+        path: /data/prometheusAlertmanagerReg
+    ---
+    kind: PersistentVolume
+    apiVersion: v1
+    metadata:
+      name: prometheus-server-pv
+      namespace: kube-public
+    spec:
+      capacity:
+        storage: 20Gi
+      accessModes:
+        - ReadWriteOnce
+      nfs:
+        server: 192.168.23.63
+        path: /data/prometheusServerReg
+    EOF
+    
+    kubectl create -f pv-pvc-prometheus.yaml
+
+#### Helm 을 이용하여 설치
+
+    git clone https://github.com/helm/charts.git
+    cd charts
+    helm install --name=prometheus stable/prometheus --set=server.ingress.enabled=True,server.ingress.hosts={prometheus.kube.opennaru.com} --namespace kube-public --set rbac.create=true
+    
+NAS 이슈로 설치 된 후 Deployment > prometheus-server 에서 아래 부분을 제거한 후 POD 를 삭제 하여 새롭게 시작되도록 한다.
+
+
+    "initContainers": [
+    ..
+    "command": [
+      "chown",
+      "-R",
+      "65534:65534",
+      "/data"
+    ],
+
+#### 접속
+http://prometheus.kube.opennaru.com:30080/
+
+### Grafana 설치(Helm)
+위 prometheus 설치 했던 경로에서 진행
+    
+    helm install --name grafana stable/grafana --set=ingress.enabled=True,ingress.hosts={grafana.kube.opennaru.com} --namespace kube-public --set rbac.create=true
+
+#### 접속
+설치 이후 Password 접속 정보를 확인하는 명령어 출력
+
+    kubectl get secret --namespace kube-public grafana -o jsonpath="{.data.admin-password}" | base64 --decode ; echo
+    
+http://grafana.kube.opennaru.com:30080/
+admin/[위에서 출력된 값]
+
+#### Grafana 와 Prometheus 연동
+로그인 후 설정화면에서 Datasource 및 대시보드를 설정 한다.
+
+1. Datasource 추가 
+    * 왼쪽 셋팅 버튼 > Data Source
+    * URL 부분에 http://prometheus-server 를 입력한다.
+    * Prometheus 와 다른 namespace 에 설치 했다면 http://prometheus-server.[namespace명].svc.cluster.local
+2. 대시보드 추가
+    * 왼쪽 + 버튼 > Import 클릭
+    * "Grafana.com Dashboard" 부분에 쿠버네티스 플러그인 아이디인 "1621" 를 입력
+    * "Prometheus" 부분에 앞서 설정한 Datasource 이름을 선택 
+
 ## 선택 사항
 ### 테스터 도구
     cat > pod-netTester.yaml <<EOF
@@ -613,7 +696,3 @@ Jenkins + Gradle 을 활용하여 배포
     
     kubectl create -f ingress-nexus.yaml
 
-##### 참고
-> https://medium.com/google-cloud/kubernetes-nodeport-vs-loadbalancer-vs-ingress-when-should-i-use-what-922f010849e0
-> https://akomljen.com/kubernetes-nginx-ingress-controller/
-> https://bryan.wiki/288
