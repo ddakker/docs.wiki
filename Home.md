@@ -12,6 +12,8 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
 #### Master1
     mkdir -p /NFS/data/jenkinsReg
     mkdir -p /NFS/data/dockerReg
+    mkdir -p /NFS/data/prometheusAlertmanagerReg
+    mkdir -p /NFS/data/prometheusServerReg
 
 ## 인증 정보 추가
 UI 대시보드를 사용하기 위해서는 ```cluster-admin``` 이라는 Role을 할당해야 한다.
