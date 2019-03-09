@@ -68,13 +68,21 @@ CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록
 
     kubectl edit configmap coredns -n kube-system
 
-    data:
-    ..
+            health
+            kubernetes cluster.local in-addr.arpa ip6.arpa {
+              pods insecure
+              upstream 192.168.23.2 8.8.8.8
+              fallthrough in-addr.arpa ip6.arpa
+            }
+            prometheus :9153
+            proxy . 192.168.23.2 8.8.8.8
+            cache 30
+            loop
+            reload
+            loadbalance
         }
-      upstreamNameservers: |
-        ["192.168.23.2"]
     kind: ConfigMap
-    ..
+
 
 ## Docker Registry
 ### Private Docker Registry 설정
