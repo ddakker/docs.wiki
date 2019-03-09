@@ -8,14 +8,10 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
 ### NFS 구성
 관련 설치는 인터넷 참조
 1. Master1 서버에 NFS 서버를 설치
-2. Node1, Node2 에 아래와 같이 NFS 를 Mount 후 디렉토리 생성
     
 #### Master1
     mkdir -p /NFS/data/jenkinsReg
     mkdir -p /NFS/data/dockerReg
-
-#### Node1, Node2
-    /NFS/data -> /data Mount
 
 ## 인증 정보 추가
 UI 대시보드를 사용하기 위해서는 ```cluster-admin``` 이라는 Role을 할당해야 한다.
@@ -87,8 +83,6 @@ CoreDNS 에 없는 정보에 대해서 찾을 수 있도록 외부 DNS를 등록
 ### Private Docker Registry 설정
 Addon 으로 이미 설치되어 있다.
 
-모든 Node 에 /data/dockerReg 디스크 마운트
-
     cat > pv-pvc-docker-registry.yaml <<EOF
     kind: PersistentVolume
     apiVersion: v1
@@ -100,8 +94,9 @@ Addon 으로 이미 설치되어 있다.
         - ReadWriteOnce
       capacity:
         storage: 10Gi
-      hostPath:
-        path: /data/dockerReg
+      nfs:
+        server: 192.168.23.63
+        path: /NFS/data/dockerReg
     ---
     kind: PersistentVolumeClaim
     apiVersion: v1
@@ -365,8 +360,9 @@ Docker Build, Push, Kubernetes Deployment 의 image 정보를 변경하여 애�
         storage: 30Gi
       accessModes:
         - ReadWriteOnce
-      hostPath:
-        path: /data/jenkinsReg
+      nfs:
+        server: 192.168.23.63
+        path: /NFS/data/jenkinsReg
         
     ---
         
