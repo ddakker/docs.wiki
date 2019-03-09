@@ -344,7 +344,8 @@ http://jbosseap71.kube.opennaru.com:30080/
 
 인스턴스가 KHAN APM 에도 붙는지 확인한다.
 
-
+## 배포 자동화
+Docker Build, Push, Kubernetes Deployment 의 image 정보를 변경하여 애플리케이션을 자동 배포
 ### Jenkins 설치
     cat > pv-pvc-jenkins.yaml <<EOF
     kind: PersistentVolume
@@ -454,7 +455,10 @@ http://jbosseap71.kube.opennaru.com:30080/
     Please use the following password to proceed to installation:
     93f3096f85f8423985d289824bfed2d0
 
-### GIT 소스 배포
+#### 접속
+http://jenkins.kube.opennaru.com:30080/
+
+#### 배포 절차
 Jenkins + Gradle 을 활용하여 배포
 1. Jenkins : Project Build Now
 2. Gradle : WAR Clean Build
@@ -463,6 +467,18 @@ Jenkins + Gradle 을 활용하여 배포
 5. Kube Master : Kube Deployment Image Change
 
     http://bitbucket.dev.opennaru.com:7990/projects/TEST/repos/kube-source-deploy
+
+#### Jenkins 설정
+1. 새로운 Item
+2. 이름 지정 후 Freestyle project 선택 후 생성
+3. git 선택 후 git 주소 입력
+4. 계정 정보 선택
+    * Credentials > System > Global credentials (unrestricted) > Add Credentials 클릭으로 생성(Username/Password)
+5. Add build step > Invoke gradle script 선택하여 추가
+    * Jenkins 관리 > Global Tool Configuration > Gradle 추가 후 버전 설정
+    * 관리에서 설정한 Gradle 버전 선택
+    * Tasks > "clean build docker remoteImageDeploy" 입력
+    * 고급 > Project properties > "buildNumber=${BUILD_NUMBER}" 입력
 
 ## 선택 사항
 ### 테스터 도구
