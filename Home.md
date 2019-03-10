@@ -616,7 +616,8 @@ admin/[위에서 출력된 값]
     * Prometheus 와 다른 namespace 에 설치 했다면 http://prometheus-server.[namespace명].svc.cluster.local
 2. 대시보드 추가
     * 왼쪽 + 버튼 > Import 클릭
-    * "Grafana.com Dashboard" 부분에 쿠버네티스 플러그인 아이디인 "1621" 를 입력
+    * "Grafana.com Dashboard" 부분에 쿠버네티스 플러그인 아이디인 "8588" 를 입력
+        * 이외 https://grafana.com/dashboards?search=kubernetes 에서 선택
     * "Prometheus" 부분에 앞서 설정한 Datasource 이름을 선택 
 
 ## 선택 사항
