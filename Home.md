@@ -14,6 +14,8 @@ Node 가 2개 이상이라면 공유 저장소를 설치 한다.
     mkdir -p /NFS/data/dockerReg
     mkdir -p /NFS/data/prometheusAlertmanagerReg
     mkdir -p /NFS/data/prometheusServerReg
+    mkdir -p /NFS/data/grafanaReg
+    chmod -R 777 /NFS/data/
 
 ## 인증 정보 추가
 UI 대시보드를 사용하기 위해서는 ```cluster-admin``` 이라는 Role을 할당해야 한다.
@@ -189,6 +191,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 
     kubectl create -f deployment-tomcat-test.yaml
 
+-----
 
     cat > service-tomcat-test.yaml <<EOF
     apiVersion: v1
@@ -207,6 +210,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 
     kubectl create -f service-tomcat-test.yaml
 
+-----
 
     cat > ingress-tomcat-test.yaml <<EOF
     apiVersion: extensions/v1beta1
@@ -228,7 +232,7 @@ NodePort 추가(추가 하지 않을 경우 30000-32767 사이에서 랜덤하�
 
     kubectl create -f ingress-tomcat-test.yaml  
     
-#### Tomcat POD, Service, Ingress 확인
+#### Tomcat Pod, Service, Ingress 확인
     kubectl get pod,svc,ing
 
 #### Tomcat 접속
@@ -305,6 +309,8 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
     
     kubectl create -f deployment-test-jbosseap71.yaml
 
+-----
+
     cat > service-jbosseap71-test.yaml <<EOF
     apiVersion: v1
     kind: Service
@@ -322,6 +328,7 @@ build.sh 파일 상단 URL 정보 수정 ```export REGISTRY_URL=registry.kube-sy
 
     kubectl create -f service-jbosseap71-test.yaml
 
+-----
 
     cat > ingress-jbosseap71-test.yaml <<EOF
     apiVersion: extensions/v1beta1
@@ -383,6 +390,8 @@ Docker Build, Push, Kubernetes Deployment 의 image 정보를 변경하여 애�
 
     kubectl create -f pv-pvc-jenkins.yaml
 
+-----
+
     cat > deployment-jenkins.yaml <<EOF
     apiVersion: extensions/v1beta1
     kind: Deployment
@@ -415,6 +424,8 @@ Docker Build, Push, Kubernetes Deployment 의 image 정보를 변경하여 애�
         
     kubectl create -f deployment-jenkins.yaml
 
+-----
+
     cat > service-jenkins.yaml <<EOF
     apiVersion: v1
     kind: Service
@@ -430,6 +441,8 @@ Docker Build, Push, Kubernetes Deployment 의 image 정보를 변경하여 애�
     EOF
         
     kubectl create -f service-jenkins.yaml
+
+-----
 
     cat > ingress-jenkins.yaml <<EOF
     apiVersion: extensions/v1beta1
@@ -488,7 +501,7 @@ Jenkins + Gradle 을 활용하여 배포
 ## 모니터링
 
 ### prometheus
-#### 스토리지 설정
+#### PersistentVolume 추가
 
     cat > pv-pvc-prometheus.yaml <<EOF
     kind: PersistentVolume
@@ -503,7 +516,7 @@ Jenkins + Gradle 을 활용하여 배포
         - ReadWriteOnce
       nfs:
         server: 192.168.23.63
-        path: /data/prometheusAlertmanagerReg
+        path: /NFS/data/prometheusAlertmanagerReg
     ---
     kind: PersistentVolume
     apiVersion: v1
@@ -517,7 +530,7 @@ Jenkins + Gradle 을 활용하여 배포
         - ReadWriteOnce
       nfs:
         server: 192.168.23.63
-        path: /data/prometheusServerReg
+        path: /NFS/data/prometheusServerReg
     EOF
     
     kubectl create -f pv-pvc-prometheus.yaml
@@ -530,6 +543,7 @@ Jenkins + Gradle 을 활용하여 배포
     
 NAS 이슈로 설치 된 후 Deployment > prometheus-server 에서 아래 부분을 제거한 후 POD 를 삭제 하여 새롭게 시작되도록 한다.
 
+    kubectl edit deployments.apps prometheus-server -n kube-public
 
     "initContainers": [
     ..
@@ -544,9 +558,46 @@ NAS 이슈로 설치 된 후 Deployment > prometheus-server 에서 아래 부분
 http://prometheus.kube.opennaru.com:30080/
 
 ### Grafana 설치(Helm)
+
+#### PersistentVolume 추가
+
+    cat > pv-grafana.yaml <<EOF
+    kind: PersistentVolume
+    apiVersion: v1
+    metadata:
+      name: grafana-pv
+      namespace: kube-public
+    spec:
+      capacity:
+        storage: 10Gi
+      accessModes:
+        - ReadWriteOnce
+      nfs:
+        server: 192.168.23.63
+        path: /NFS/data/grafanaReg
+    EOF
+
+    kubectl create -f pv-grafana.yaml
+
+#### helm 을 이용하여 설치
 위 prometheus 설치 했던 경로에서 진행
-    
-    helm install --name grafana stable/grafana --set=ingress.enabled=True,ingress.hosts={grafana.kube.opennaru.com} --namespace kube-public --set rbac.create=true
+
+    helm install --name grafana stable/grafana --set=ingress.enabled=True,ingress.hosts={grafana.kube.opennaru.com},persistence.enabled=True --namespace kube-public --set rbac.create=true
+
+NAS 이슈로 Deployment 에서 "command" 부분 제거
+
+    kubectl edit deployments.apps grafana -n kube-public
+
+    "initContainers": [
+              {
+                "name": "init-chown-data",
+                "image": "busybox:1.30.0",
+                "command": [
+                  "chown",
+                  "-R",
+                  "472:472",
+                  "/var/lib/grafana"
+                ],
 
 #### 접속
 설치 이후 Password 접속 정보를 확인하는 명령어 출력
